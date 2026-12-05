@@ -1,4 +1,132 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAMA</title><style>body{background:#000;color:#fff;font-family:sans-serif;margin:0;padding:28px}.top{letter-spacing:8px;font-size:12px}h1{font-size:48px;font-weight:200;line-height:.9}.line{width:60px;height:1px;background:#fff;margin:20px 0}.sub{opacity:.5;margin-bottom:40px}label{font-size:10px;letter-spacing:4px;opacity:.5}input{width:100%;background:0;border:0;border-bottom:1px solid #222;color:#fff;padding:14px 0;font-size:17px;margin:8px 0 30px;outline:0}.btn{width:100%;background:#fff;color:#000;border-radius:40px;padding:18px;font-weight:700;border:0}.card{background:#111;border-radius:18px;padding:18px;margin:12px 0}</style></head><body>
-<div id="login"><div class="top">● ZAMA</div><div style="text-align:center;font-size:80px;margin:30px 0">🤖</div><h1>Welcome<br>Back</h1><div class="line"></div><div class="sub">ZAMA Algorithmic Trading Platform</div><label>MENTOR ID</label><input id="mid" placeholder="Enter mentor ID"><label>EMAIL</label><input id="em" placeholder="Enter email"><button class="btn" onclick="document.getElementById('login').style.display='none';document.getElementById('dash').style.display='block'">Continue</button></div>
-<div id="dash" style="display:none"><div class="top">● ZAMA - LIVE</div><h1 style="margin-top:30px">Zama<br>Bot</h1><div class="line"></div><div class="card">US30: <b style="color:#00ff88">EMA Bot Active</b><br><small>Risk 0.25% | ATR 2.0 | BE 1R</small></div><div class="card">XAUUSD: <b style="color:#00ff88">EMA Bot Active</b><br><small>Risk 0.25% | ATR 2.5 | BE 1R</small></div><div class="card">Balance: $<span id="bal">--</span></div><button class="btn" style="background:#ff3333;color:#fff" onclick="fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mentor:document.getElementById('mid').value,action:'STOP'})}).then(()=>alert('STOP sent to MT5'))">STOP BOT</button></div>
-</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAMA - Trading Bot</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:#0a0a0f;color:#fff;min-height:100vh}
+.top{padding:20px;display:flex;justify-content:space-between;align-items:center;max-width:1100px;margin:0 auto}
+.logo{font-size:28px;font-weight:900;letter-spacing:3px}
+.logo span{color:#a78bfa}
+.live{font-size:12px;background:#14532d;padding:6px 12px;border-radius:20px;color:#4ade80}
+.container{max-width:1100px;margin:0 auto;padding:0 20px 40px}
+.card{background:#15151f;border:1px solid #26263a;border-radius:16px;padding:20px;margin-bottom:16px}
+h2{font-size:18px;margin-bottom:4px}
+.sub{color:#888;font-size:13px;margin-bottom:16px}
+input{width:100%;padding:14px;background:#0a0a0f;border:1px solid #2a2a3a;border-radius:10px;color:#fff;margin-bottom:12px;font-size:15px}
+.btn{width:100%;padding:14px;background:#7c3aed;border:none;border-radius:10px;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn-red{background:#dc2626}
+.btn-green{background:#16a34a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#0a0a0f;border-radius:12px;padding:16px;text-align:center}
+.stat b{font-size:22px;display:block}
+.stat span{font-size:12px;color:#888}
+.bot{display:flex;justify-content:space-between;align-items:center;background:#0a0a0f;padding:16px;border-radius:12px;margin-bottom:10px;border-left:4px solid #22c55e}
+.bot.off{border-left-color:#ef4444;opacity:.6}
+.bot b{font-size:16px}
+.bot p{font-size:12px;color:#888;margin-top:4px}
+.pill{font-size:11px;padding:5px 10px;border-radius:20px;background:#14532d;color:#4ade80;white-space:nowrap}
+.pill.red{background:#7f1d1d;color:#fca5a5}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #222;font-size:14px}
+.row:last-child{border:none}
+.win{color:#4ade80}.loss{color:#f87171}
+.hidden{display:none}
+.price{font-size:20px;font-weight:800}
+select{width:100%;padding:12px;background:#0a0a0f;border:1px solid #2a2a3a;border-radius:10px;color:#fff;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">ZAMA<span>.</span></div><div class="live">● LIVE</div></div>
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+<h2>Welcome Back</h2><p class="sub">Login to your ZAMA bot dashboard</p>
+<input id="mentorId" placeholder="Mentor ID e.g. ZAMA123">
+<input id="email" placeholder="Email address" type="email">
+<button class="btn" onclick="login()">Continue →</button>
+<p style="font-size:12px;color:#666;text-align:center;margin-top:12px">Demo Login - Use any ID & Email</p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashPage" class="hidden">
+<div class="card">
+<h2>Good Evening, <span id="userName">Trader</span> 👋</h2><p class="sub" id="userEmail"></p>
+<div class="grid">
+<div class="stat"><b id="balance">$10,000</b><span>Balance</span></div>
+<div class="stat"><b id="todayPnl" style="color:#4ade80">+$142.50</b><span>Today P&L</span></div>
+<div class="stat"><b>12</b><span>Total Trades</span></div>
+<div class="stat"><b style="color:#4ade80">75%</b><span>Win Rate</span></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Live Prices</h2><p class="sub">Simulated live feed</p>
+<div class="row"><span>US30 🇺🇸</span><span><b class="price" id="us30">44,250.00</b> <span class="win" id="us30Chg">+0.12%</span></span></div>
+<div class="row"><span>XAUUSD 🥇 Gold</span><span><b class="price" id="gold">2,650.25</b> <span class="win" id="goldChg">+0.08%</span></span></div>
+<div class="row"><span>EURUSD 💶</span><span><b class="price" id="eur">1.0845</b> <span class="loss" id="eurChg">-0.04%</span></span></div>
+</div>
+
+<div class="card">
+<h2>Your Bots</h2><p class="sub">EMA Strategy - Auto Trading</p>
+<div class="bot" id="bot1"><div><b>US30: EMA Bot</b><p>Risk 0.25% | ATR 2.0 | BE 1R</p></div><span class="pill" id="pill1">● ACTIVE</span></div>
+<div class="bot" id="bot2"><div><b>XAUUSD: EMA Bot</b><p>Risk 0.25% | ATR 2.5 | BE 1R</p></div><span class="pill" id="pill2">● ACTIVE</span></div>
+<label style="font-size:13px;color:#888">Risk %</label>
+<select id="risk"><option>0.25%</option><option>0.5%</option><option>1%</option></select>
+<button class="btn btn-red" id="stopBtn" onclick="toggleBots()">STOP ALL BOTS</button>
+</div>
+
+<div class="card">
+<h2>Recent Trades</h2>
+<div class="row"><span>US30 BUY @ 44,120</span><span class="win">+$85.00</span></div>
+<div class="row"><span>XAUUSD SELL @ 2,648</span><span class="win">+$57.50</span></div>
+<div class="row"><span>US30 BUY @ 44,300</span><span class="loss">-$25.00</span></div>
+<div class="row"><span>EURUSD BUY @ 1.0830</span><span class="win">+$25.00</span></div>
+</div>
+
+<button class="btn" style="background:#26263a" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<script>
+let running=true;
+function login(){
+  let id=document.getElementById('mentorId').value||'ZAMA123';
+  let em=document.getElementById('email').value||'trader@zama.com';
+  document.getElementById('userName').innerText=id;
+  document.getElementById('userEmail').innerText=em;
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('dashPage').classList.remove('hidden');
+}
+function logout(){
+  document.getElementById('dashPage').classList.add('hidden');
+  document.getElementById('loginPage').classList.remove('hidden');
+}
+function toggleBots(){
+  running=!running;
+  let b=document.getElementById('stopBtn');
+  b.innerText=running?'STOP ALL BOTS':'START ALL BOTS';
+  b.className=running?'btn btn-red':'btn btn-green';
+  document.getElementById('pill1').innerText=running?'● ACTIVE':'● STOPPED';
+  document.getElementById('pill1').className=running?'pill':'pill red';
+  document.getElementById('pill2').innerText=running?'● ACTIVE':'● STOPPED';
+  document.getElementById('pill2').className=running?'pill':'pill red';
+  document.getElementById('bot1').classList.toggle('off',!running);
+  document.getElementById('bot2').classList.toggle('off',!running);
+}
+// Fake live prices
+let us=44250, gd=2650.25, eu=1.0845;
+setInterval(()=>{
+  us+= (Math.random()-0.48)*8;
+  gd+= (Math.random()-0.48)*1.2;
+  eu+= (Math.random()-0.5)*0.0004;
+  document.getElementById('us30').innerText=us.toFixed(2);
+  document.getElementById('gold').innerText=gd.toFixed(2);
+  document.getElementById('eur').innerText=eu.toFixed(4);
+},2000);
+</script>
+</body>
+</html>
